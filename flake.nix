@@ -24,6 +24,11 @@
 
           pkgs.clojure
           pkgs.clojure-lsp
+          pkgs.openjdk21
+
+          ### Testing
+          pkgs.netcat
+          pkgs.codecrafters-cli
         ];
       };
     };
