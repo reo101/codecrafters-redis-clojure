@@ -1,5 +1,8 @@
 (ns redis.core
-  (:gen-class))
+  (:gen-class)
+  (:require
+   [clojure.core :as c]
+   [clojure.string :as string]))
 
 (require '[clojure.java.io :as io])
 (import '[java.net ServerSocket])
@@ -25,11 +28,30 @@
    (with-open [sock (.accept server-sock)]
     (let [msg-in (receive-message sock)
           msg-out (handler msg-in)]
+      (println "Message in: " msg-in)
+      (println "Message out: " msg-out)
       (send-message sock msg-out)))))
+
+(comment
+  (add-tap println)
+  (remove-tap println))
 
 (defn handler
   [& args]
-  "TODO: Respond with output")
+  (let [cmds (as-> args $
+               (first $)
+               (re-seq #"(.+?)\r\n" $)
+               (doto $ (partial map tap>))
+               (map #(nth % 1) $))
+        res (for [cmd cmds]
+                (c/case cmd
+                  "PING" "+PONG\r\n"
+                  ""))]
+    (string/join res)))
+
+(comment
+  (handler "*1\r\n$4\r\nPING\r\n")
+  (handler "banica\r\nPING\r\n"))
 
 (defn -main
   "I don't do a whole lot ... yet."
