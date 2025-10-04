@@ -10,7 +10,8 @@
 (defn receive-message
   "Read a line of textual data from the given socket"
   [socket]
-  (.readLine (io/reader socket)))
+  (with-open [rdr (io/reader socket)]
+      (into [] (line-seq rdr))))
 
 (defn send-message
   "Send the given string message out over the given socket"
@@ -28,8 +29,9 @@
    (with-open [sock (.accept server-sock)]
     (let [msg-in (receive-message sock)
           msg-out (handler msg-in)]
-      (println "Message in: " msg-in)
-      (println "Message out: " msg-out)
+      #_#_
+      (println "Message in:" msg-in)
+      (println "Message out:" msg-out)
       (send-message sock msg-out)))))
 
 (comment
@@ -37,16 +39,15 @@
   (remove-tap println))
 
 (defn handler
-  [& args]
-  (let [cmds (as-> args $
-               (first $)
-               (re-seq #"(.+?)\r\n" $)
-               (doto $ (partial map tap>))
-               (map #(nth % 1) $))
+  [& cmds]
+  #_#_
+  (println "handler" (->> cmds (map (comp vec (.getBytes)))))
+  (doto cmds (partial map tap>))
+  (let [
         res (for [cmd cmds]
-                (c/case cmd
-                  "PING" "+PONG\r\n"
-                  ""))]
+              (c/case cmd
+                "PING" "+PONG\r\n"
+                ""))]
     (string/join res)))
 
 (comment
